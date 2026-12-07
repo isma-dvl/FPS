@@ -79,7 +79,7 @@ func _get_server_port() -> int:
 
 func _start_render_server() -> void:
 	var peer := WebSocketMultiplayerPeer.new()
-	var error := peer.create_server(_get_server_port())
+	var error := peer.create_server(_get_server_port(), "127.0.0.1")
 	if error != OK:
 		push_error("Erreur création serveur WebSocket : %s" % error)
 		get_tree().quit(1)
