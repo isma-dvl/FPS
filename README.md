@@ -51,6 +51,19 @@ Prévu pour Godot 4.3 ou plus récent (GDScript 2).
 
 ## Limites de cette première version
 C'est une base multijoueur jouable, pas encore un jeu commercial final :
-- pas de matchmaking Internet, serveur dédié ni traversée NAT ;
+- pas de matchmaking Internet ni d'interface publique pour créer ou choisir des salons ;
 - pas encore de sons, animations de bras, modèles d'armes externes ou plusieurs cartes ;
 - le système réseau et les dégâts devront être renforcés avant une mise en ligne publique.
+
+## Déployer le serveur sur Render
+
+Ce dépôt peut être lancé comme un serveur WebSocket dédié sur Render.
+
+1. Sur Render, crée un nouveau **Web Service** et connecte ce dépôt.
+2. Render détectera automatiquement `render.yaml` ou utilise le `Dockerfile` du dépôt.
+3. Déploie le service.
+4. Dans le jeu Godot, saisit l'URL publique Render commençant par `wss://`, par exemple :
+   `wss://low-poly-fps-server.onrender.com`
+5. Clique sur **REJOINDRE**.
+
+Le serveur est lancé avec Render qui fournit automatiquement la variable `PORT`. Il reste possible de créer une partie locale en cliquant sur **CRÉER UNE PARTIE**, ou de rejoindre une partie LAN avec une adresse `IP:port`.

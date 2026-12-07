@@ -51,10 +51,44 @@ var scoreboard_content: HBoxContainer
 var last_health := 100
 
 func _ready() -> void:
+	if _is_dedicated_server():
+		_build_world()
+		_start_render_server()
+		return
 	_build_world()
 	_build_menu()
 	_build_hud()
 	_show_menu()
+
+func _is_dedicated_server() -> bool:
+	if OS.get_environment("RENDER").strip_edges() == "true":
+		return true
+	for argument in OS.get_cmdline_args():
+		if argument == "--server" or argument == "--render-server":
+			return true
+	return false
+
+func _get_server_port() -> int:
+	var port_text := OS.get_environment("PORT").strip_edges()
+	for argument in OS.get_cmdline_args():
+		if argument.begins_with("--port="):
+			port_text = argument.split("=", true, 1)[1]
+	if port_text.is_valid_int():
+		return port_text.to_int()
+	return PORT
+
+func _start_render_server() -> void:
+	var peer := WebSocketMultiplayerPeer.new()
+	var error := peer.create_server(_get_server_port())
+	if error != OK:
+		push_error("Erreur création serveur WebSocket : %s" % error)
+		get_tree().quit(1)
+		return
+	multiplayer.multiplayer_peer = peer
+	multiplayer.peer_disconnected.connect(_on_peer_disconnected)
+	_reset_match_state()
+	game_started = true
+	print("Serveur WebSocket Render en écoute sur le port %d" % _get_server_port())
 
 func _build_world() -> void:
 	var env := WorldEnvironment.new()
@@ -225,12 +259,12 @@ func _build_menu() -> void:
 	column.add_child(host_button)
 
 	var address_title := Label.new()
-	address_title.text = "Adresse IP de l'hôte (pour rejoindre)"
+	address_title.text = "Adresse de l'hôte ou URL WebSocket"
 	column.add_child(address_title)
 
 	address_input = LineEdit.new()
 	address_input.text = "127.0.0.1"
-	address_input.placeholder_text = "Ex : 192.168.1.25"
+	address_input.placeholder_text = "IP, IP:port ou wss://serveur.onrender.com"
 	column.add_child(address_input)
 
 	var join_button := _make_button("REJOINDRE")
@@ -409,16 +443,39 @@ func _host_game() -> void:
 	status_label.text = "Partie créée sur le port %d" % PORT
 
 func _join_game() -> void:
-	var ip := address_input.text.strip_edges()
-	if ip.is_empty():
-		status_label.text = "Entre une adresse IP."
+	var address := address_input.text.strip_edges()
+	if address.is_empty():
+		status_label.text = "Entre une adresse ou une URL."
 		return
+
+	if address.begins_with("ws://") or address.begins_with("wss://"):
+		var websocket_peer := WebSocketMultiplayerPeer.new()
+		var websocket_error := websocket_peer.create_client(address)
+		if websocket_error != OK:
+			status_label.text = "Impossible de se connecter : %s" % websocket_error
+			return
+		multiplayer.multiplayer_peer = websocket_peer
+		_connect_join_signals()
+		status_label.text = "Connexion au serveur WebSocket..."
+		return
+
+	var ip := address
+	var port := PORT
+	if address.contains(":"):
+		var parts := address.rsplit(":", true, 1)
+		ip = parts[0]
+		if parts[1].is_valid_int():
+			port = parts[1].to_int()
 	var peer := ENetMultiplayerPeer.new()
-	var error := peer.create_client(ip, PORT)
+	var error := peer.create_client(ip, port)
 	if error != OK:
 		status_label.text = "Impossible de se connecter : %s" % error
 		return
 	multiplayer.multiplayer_peer = peer
+	_connect_join_signals()
+	status_label.text = "Connexion à %s..." % ip
+
+func _connect_join_signals() -> void:
 	if not multiplayer.connected_to_server.is_connected(_on_connected_to_server):
 		multiplayer.connected_to_server.connect(_on_connected_to_server)
 	if not multiplayer.connection_failed.is_connected(_on_connection_failed):
@@ -427,7 +484,6 @@ func _join_game() -> void:
 		multiplayer.server_disconnected.connect(_on_server_disconnected)
 	if not multiplayer.peer_disconnected.is_connected(_on_peer_disconnected):
 		multiplayer.peer_disconnected.connect(_on_peer_disconnected)
-	status_label.text = "Connexion à %s..." % ip
 
 func _on_connected_to_server() -> void:
 	status_label.text = "Connecté au serveur !"
@@ -436,7 +492,7 @@ func _on_connected_to_server() -> void:
 	rpc_id(1, "register_player", _local_name())
 
 func _on_connection_failed() -> void:
-	status_label.text = "Connexion échouée. Vérifie l'IP et le port."
+	status_label.text = "Connexion échouée. Vérifie l'adresse, le port ou le réseau."
 
 func _on_server_disconnected() -> void:
 	_return_to_menu("Connexion au serveur perdue.")
@@ -718,7 +774,8 @@ func _process(delta: float) -> void:
 		_server_update(delta)
 	elif phase_time_left > 0.0:
 		phase_time_left = maxf(0.0, phase_time_left - delta)
-	_update_hud(delta)
+	if not _is_dedicated_server() and is_instance_valid(hud_layer):
+		_update_hud(delta)
 
 func _server_update(delta: float) -> void:
 	match phase:
