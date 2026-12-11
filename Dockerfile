@@ -12,7 +12,7 @@ RUN curl -fL "https://github.com/godotengine/godot-builds/releases/download/${GO
 	&& chmod +x /opt/godot/Godot_v${GODOT_VERSION}-stable_linux.x86_64
 
 WORKDIR /app
-COPY . .
+COPY nouvelle/ .
 
 ENV RENDER=true
 

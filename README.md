@@ -57,7 +57,7 @@ C'est une base multijoueur jouable, pas encore un jeu commercial final :
 
 ## Déployer le serveur sur Render
 
-Ce dépôt peut être lancé comme un serveur WebSocket dédié sur Render.
+Le service Render utilise le projet Godot de `nouvelle/` et le lance comme serveur WebSocket dédié.
 
 1. Sur Render, crée un nouveau **Web Service** et connecte ce dépôt.
 2. Render détectera automatiquement `render.yaml` ou utilise le `Dockerfile` du dépôt.
@@ -66,4 +66,4 @@ Ce dépôt peut être lancé comme un serveur WebSocket dédié sur Render.
    `wss://low-poly-fps-server.onrender.com`
 5. Clique sur **REJOINDRE**.
 
-Le serveur est lancé avec Render qui fournit automatiquement la variable `PORT`. Nginx expose ce port publiquement, relaie les WebSockets vers Godot sur le port interne `2457` et fournit `/health` pour les vérifications Render. Il reste possible de créer une partie locale en cliquant sur **CRÉER UNE PARTIE**, ou de rejoindre une partie LAN avec une adresse `IP:port`.
+Le serveur est lancé avec Render qui fournit automatiquement la variable `PORT`. Nginx expose ce port publiquement, relaie les WebSockets vers Godot sur le port interne `2457` et fournit `/health` pour les vérifications Render. La version locale du projet conserve les parties ENet/LAN sur le port UDP `2456`.
